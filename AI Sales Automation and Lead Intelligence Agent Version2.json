@@ -1,0 +1,784 @@
+{
+  "name": "AI Sales Automation and Lead Intelligence Agent Version2",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "7038bda1-b980-402e-bc27-03f97d5c4353",
+      "name": "Daily Sales Analysis",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1I103n_NRuqoOceoRqlFebSpVrj36iR5BNo5ZnlO49j4",
+          "mode": "list",
+          "cachedResultName": "n8n_sales2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1I103n_NRuqoOceoRqlFebSpVrj36iR5BNo5ZnlO49j4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 967340474,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1I103n_NRuqoOceoRqlFebSpVrj36iR5BNo5ZnlO49j4/edit#gid=967340474"
+        },
+        "options": {}
+      },
+      "id": "d2220599-5945-43bb-8f36-d0828264f774",
+      "name": "Fetch Sales Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        560,
+        560
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZpF5IPR0idJnasJO",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze these leads and identify inactive ones (no contact in 7+ days):\n\nName: {{ $json.name }}\nEmail: {{ $json.email }}\nLast Contacted: {{ $json.last_contacted }}\nDeal Size: ${{ $json.deal_size }}\nStatus: {{ $json.status }}\n\nProvide your analysis in the required JSON format.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a sales analysis AI. Analyze leads and identify which ones are inactive (no contact in 7+ days). For each inactive lead, determine priority (high for deals over $10k, medium for $5k-$10k, low for under $5k) and suggest a personalized follow-up action."
+        }
+      },
+      "id": "27933317-2f42-466c-a69e-64a66c9f3627",
+      "name": "Sales Analysis Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1456,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "simple": false,
+        "filters": {
+          "labelIds": "={{ [\"SENT\"] }}"
+        },
+        "options": {}
+      },
+      "id": "76e36880-0cb7-4e4b-9bfd-ac533271ba0a",
+      "name": "Check Email Activity",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        480
+      ],
+      "webhookId": "cb6f694f-fc4e-4034-a861-98ebf2fcf2a4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EgcfOM4mvsuIx6i2",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "f919afb6-1ffc-4894-9c9a-2bc5c408773e",
+      "name": "Combine Data Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1008,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.inactive_leads",
+        "options": {}
+      },
+      "id": "3330029d-01b3-42b4-88c7-044fce9a5ed5",
+      "name": "Split Inactive Leads",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1808,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json[\"priority\"] }}",
+                    "rightValue": "high",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "268bb5d1-a0e7-4c62-9c17-afc8ef941f13"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "High Priority"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json[\"priority\"] }}",
+                    "rightValue": "medium",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "fcbcf612-50c0-4924-ab19-09dc4536ed49"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Medium Priority"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json[\"priority\"] }}",
+                    "rightValue": "low",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ff80669e-43b5-430e-96bf-e336901f8342"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Low Priority"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "30ae5204-244c-440b-a078-d2cb76252b52",
+                    "leftValue": "",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6c873cb8-4d39-4064-ae69-ff6b3864ce92",
+      "name": "Route by Priority",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2032,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.name + ' - ' + $json.suggested_action }}",
+        "options": {
+          "systemMessage": "You are a sales copywriter. Write a short, personalized follow-up email (2-3 sentences max). Be human, direct, and include a clear call-to-action. Use the lead name and suggested action provided."
+        }
+      },
+      "id": "eb053330-1f01-4d71-8a3e-db56b4073bc9",
+      "name": "Generate High Priority Message",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2256,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "Quick follow-up",
+        "message": "={{ $('Generate High Priority Message').item.json.output }}",
+        "options": {}
+      },
+      "id": "10dd31d7-c055-4947-b113-51a27ddddd87",
+      "name": "Send High Priority Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2608,
+        560
+      ],
+      "webhookId": "00bb48e4-bbf7-408d-b6b8-be30ec1c3156",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "P0FYTBrcSh0J0e5l",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "Checking in",
+        "message": "={{ 'Hi ' + $json.name + ',\\n\\n' + $json.suggested_action + '\\n\\nBest regards' }}",
+        "options": {}
+      },
+      "id": "06b9a4d9-45ba-46f0-a3d1-d5ad43f7cfef",
+      "name": "Send Medium Priority Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2608,
+        800
+      ],
+      "webhookId": "de831f72-6ca6-4626-86cc-233336443a02",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EgcfOM4mvsuIx6i2",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "14Qx-Wc_gIRf8CknjsS6roOu5ucaCqNaj0yT3UZXJmuM",
+          "cachedResultName": "Sales_details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14Qx-Wc_gIRf8CknjsS6roOu5ucaCqNaj0yT3UZXJmuM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14Qx-Wc_gIRf8CknjsS6roOu5ucaCqNaj0yT3UZXJmuM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name ",
+              "displayName": "Name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Id ",
+              "displayName": "Id ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_name",
+              "displayName": "lead_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "suggested_action",
+              "displayName": "suggested_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email_sent_at",
+              "displayName": "email_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "follow_up_status",
+              "displayName": "follow_up_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8dab871f-946f-4189-bf57-a2b13ee0dc07",
+      "name": "Log Activity",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3056,
+        560
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZpF5IPR0idJnasJO",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "meta-llama/llama-3-8b-instruct",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        784
+      ],
+      "id": "8815ecac-c398-41ad-9c42-73afb3763f1c",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "02fMyfB0wD9NcaZv",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "meta-llama/llama-3-8b-instruct",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2336,
+        784
+      ],
+      "id": "62888c24-c01a-4236-866f-7c4687425771",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "02fMyfB0wD9NcaZv",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        560
+      ],
+      "id": "a327f394-d183-4e0b-84dc-aa33480f87da",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"inactive_leads\": {\n\t\t\t\"type\": \"array\",\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"name\": {\n\t\t\t\t\t\t\"type\": \"string\"\n\t\t\t\t\t},\n\t\t\t\t\t\"email\": {\n\t\t\t\t\t\t\"type\": \"string\"\n\t\t\t\t\t},\n\t\t\t\t\t\"priority\": {\n\t\t\t\t\t\t\"type\": \"string\"\n\t\t\t\t\t},\n\t\t\t\t\t\"follow_up_needed\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t},\n\t\t\t\t\t\"suggested_action\": {\n\t\t\t\t\t\t\"type\": \"string\"\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\"name\", \"email\", \"priority\", \"follow_up_needed\", \"suggested_action\"]\n\t\t\t}\n\t\t}\n\t},\n\t\"required\": [\"inactive_leads\"]\n}"
+      },
+      "id": "09fb066d-3c5a-46a7-8ba4-96e79c71c648",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1600,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "Quick follow-up regarding your opportunity",
+        "message": "=Hi {{ $json.name }},\n\n{{ $json.suggested_action }}\n\nLooking forward to hearing from you.\n\nBest regards",
+        "options": {}
+      },
+      "id": "d48065d7-889e-439c-9ec3-bc5add0fa079",
+      "name": "Send Follow-Up Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2608,
+        304
+      ],
+      "webhookId": "abcb12c0-a13d-47fe-8a62-f1f799640e37",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EgcfOM4mvsuIx6i2",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "lead_name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "priority",
+              "value": "={{ $json.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "suggested_action",
+              "value": "={{ $json.suggested_action }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "email_sent_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "follow_up_status",
+              "value": "Sent",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "08e50475-fbea-42b0-bc6f-da4a6d996a0a",
+      "name": "Prepare Follow-Up Log",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2832,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Sales Analysis": {
+      "main": [
+        [
+          {
+            "node": "Fetch Sales Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Sales Data": {
+      "main": [
+        [
+          {
+            "node": "Check Email Activity",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Combine Data Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Analysis Agent": {
+      "main": [
+        [
+          {
+            "node": "Split Inactive Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Email Activity": {
+      "main": [
+        [
+          {
+            "node": "Combine Data Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine Data Sources": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Inactive Leads": {
+      "main": [
+        [
+          {
+            "node": "Route by Priority",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Follow-Up Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Priority": {
+      "main": [
+        [
+          {
+            "node": "Generate High Priority Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Medium Priority Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Generate High Priority Message": {
+      "main": [
+        [
+          {
+            "node": "Send High Priority Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send High Priority Email": {
+      "main": [
+        [
+          {
+            "node": "Prepare Follow-Up Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Medium Priority Email": {
+      "main": [
+        [
+          {
+            "node": "Prepare Follow-Up Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sales Analysis Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate High Priority Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Sales Analysis Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Sales Analysis Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Follow-Up Email": {
+      "main": [
+        [
+          {
+            "node": "Prepare Follow-Up Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Follow-Up Log": {
+      "main": [
+        [
+          {
+            "node": "Log Activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3e098826-4a03-4062-966c-d729b194c911",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "28130ccb7ee87dd60bb6418c6d65e028509b11935b4de7aa183fc6f20918d8b3"
+  },
+  "id": "vh6htO6KdGnxHTgm",
+  "tags": []
+}
